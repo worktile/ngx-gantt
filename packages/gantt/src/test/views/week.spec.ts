@@ -42,4 +42,23 @@ describe('GanttViewWeek', () => {
         const weekTicks = ganttViewWeek.getUnitTicks();
         expect(weekTicks.length).toBe(54);
     });
+
+    it(`should keep the current week number in period label for boundary weeks`, () => {
+        const view = new GanttViewWeek(
+            { date: new GanttDate('2022-01-01 00:00:00'), isCustom: true },
+            { date: new GanttDate('2022-02-28 23:59:59'), isCustom: true },
+            {
+                unitWidth: 140,
+                tickFormats: {
+                    period: `'semaine' I`,
+                    unit: 'wo'
+                }
+            }
+        );
+
+        const weekStart = new GanttDate('2022-01-31 12:00:00').startOfWeek();
+        const boundaryTick = view.getPeriodTicks().find((tick) => tick.date.getTime() === weekStart.getTime());
+        expect(boundaryTick).toBeDefined();
+        expect(boundaryTick.label.text).toBe(`semaine ${weekStart.format('I')}`);
+    });
 });
