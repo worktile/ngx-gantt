@@ -164,6 +164,7 @@ export class GanttTableBodyComponent implements OnDestroy, AfterViewInit {
 
     onItemDragStarted(event: CdkDragStart<GanttItemInternal>) {
         this.ganttTableDragging = true;
+        this.itemDropTarget = null;
         // 拖动开始时隐藏所有的子项
         const children = this.getChildrenElementsByElement(event.source.element.nativeElement);
         children.forEach((element) => {
@@ -180,6 +181,8 @@ export class GanttTableBodyComponent implements OnDestroy, AfterViewInit {
     }
 
     onItemDragMoved(event: CdkDragMove<GanttItemInternal>) {
+        // Reset before resolving the current target so dropping over empty space never reuses a stale item.
+        this.itemDropTarget = null;
         // 通过鼠标位置查找对应的目标 Item 元素
         let currentPointElement = this.document.elementFromPoint(event.pointerPosition.x, event.pointerPosition.y) as HTMLElement;
         if (!currentPointElement) {

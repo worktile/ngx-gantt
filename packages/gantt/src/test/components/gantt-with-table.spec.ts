@@ -224,4 +224,32 @@ describe('GanttTable', () => {
         const column = ganttTable.queryAll(By.css('.gantt-table-item'))[0].queryAll(By.css('.gantt-table-column'))[1];
         expect(column.nativeElement.querySelector('.gantt-expand-icon').classList.contains('gantt-expand-icon')).toBeTrue();
     });
+
+    it('should clear drop target when dragging over empty space', () => {
+        const ganttTable: DebugElement = fixture.debugElement.query(By.directive(GanttTableBodyComponent));
+        const tableBody = ganttTable.componentInstance;
+        const targetElement = ganttTable.query(By.css('.gantt-table-item')).nativeElement as HTMLElement;
+        spyOn(targetElement, 'getBoundingClientRect').and.returnValue({
+            top: 0,
+            bottom: 40,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: 40,
+            x: 0,
+            y: 0,
+            toJSON: () => ({})
+        } as DOMRect);
+        spyOn(document, 'elementFromPoint').and.returnValues(targetElement, null);
+        const dragDroppedSpy = spyOn(tableBody.dragDropped, 'emit');
+
+        tableBody.onItemDragMoved({ pointerPosition: { x: 10, y: 10 } } as any);
+        expect(tableBody['itemDropTarget']).toBeTruthy();
+
+        tableBody.onItemDragMoved({ pointerPosition: { x: 10, y: 10 } } as any);
+        expect(tableBody['itemDropTarget']).toBeNull();
+
+        tableBody.onListDropped({} as any);
+        expect(dragDroppedSpy).not.toHaveBeenCalled();
+    });
 });
