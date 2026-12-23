@@ -144,6 +144,9 @@ export class NgxGanttRootComponent implements OnDestroy {
             .getViewerScroll(passiveListenerOptions)
             .pipe(takeUntil(this.unsubscribe$))
             .subscribe((event) => {
+                if (this.ganttUpper.isDragging()) {
+                    return;
+                }
                 if (event.direction === ScrollDirection.LEFT) {
                     const dates = this.ganttUpper.view.extendStart();
                     if (dates) {
