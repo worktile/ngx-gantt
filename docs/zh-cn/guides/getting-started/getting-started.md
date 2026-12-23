@@ -237,3 +237,9 @@ export class GanttExampleComponent {
 - 确认已安装所有 peer dependencies
 - 检查 Angular 版本是否符合要求（>= 21.0.0）
 - 确认使用的是 Standalone 或 NgModule 方式之一
+
+### 支持无 Zone.js 的变更检测吗？
+
+支持。`ngx-gantt` 从 v21 开始支持 Angular 的无 Zone.js 变更检测（`provideZonelessChangeDetection()`），包括默认开启 `virtualScrollEnabled` 的情况。内部滚动条和尺寸测量只会在测量值实际发生变化时触发变更检测，因此无需 Zone.js，也无需手动调用 `markForCheck()`。
+
+如果仍在使用 v20 或更早版本，请升级到 v21+，以避免在无 Zone.js 应用中触发 `NG0103` 无限变更通知错误。请参阅 [v21 升级指南](guides/getting-started/upgrade-to-21)。

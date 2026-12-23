@@ -237,3 +237,9 @@ You have successfully run your first Gantt chart! Next you can:
 - Make sure all peer dependencies are installed
 - Check whether your Angular version meets the requirement (>= 21.0.0)
 - Confirm you are using either the Standalone or NgModule approach
+
+### Does it support zoneless change detection?
+
+Yes. `ngx-gantt` supports Angular's zoneless change detection (`provideZonelessChangeDetection()`) since v21, including when `virtualScrollEnabled` is enabled (the default). Internal scrollbar and resize measurements only schedule change detection when the measured values actually change, so no Zone.js or manual `markForCheck()` calls are required.
+
+If you are still on v20 or earlier, upgrade to v21+ to avoid `NG0103` endless change notification errors in zoneless applications. See the [v21 Upgrade Guide](guides/getting-started/upgrade-to-21).
