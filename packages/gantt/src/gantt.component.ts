@@ -143,6 +143,9 @@ export class NgxGanttComponent extends GanttUpper implements OnInit, AfterViewIn
 
     constructor() {
         super();
+        // Only measure here: computeScrollBarOffset() calls markForCheck() when the values change.
+        // Never mark for check unconditionally in this hook, because overlay scrollbars keep
+        // verticalScrollbarWidth at 0 and would trigger endless notifications (NG0103) in zoneless apps.
         afterEveryRender(() => {
             if (this.virtualScrollEnabled() && this.viewportRuler && this.virtualScroll().getRenderedRange().end > 0) {
                 const ganttRoot = this.ganttRoot();
