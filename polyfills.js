@@ -1,4 +1,4 @@
-// node_modules/zone.js/fesm2015/zone.js
+// node_modules/.pnpm/zone.js@0.15.1/node_modules/zone.js/fesm2015/zone.js
 /**
  * @license Angular v<unknown>
  * (c) 2010-2025 Google LLC. https://angular.io/
@@ -2382,5 +2382,5 @@ function patchCommon(Zone2) {
 var Zone$1 = loadZone();
 patchCommon(Zone$1);
 patchBrowser(Zone$1);
-//# debugId=5232e6e2-8adc-507a-bb4f-e95d3ce4a573
+//# debugId=98054f20-c564-5f3c-90a4-2bd5b1dbb5c5
 //# sourceMappingURL=polyfills.js.map
