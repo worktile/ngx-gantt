@@ -70,6 +70,10 @@ export abstract class GanttView {
 
     options: GanttViewOptions;
 
+    private dayWidthPrefix: number[] | null = null;
+
+    private dayWidthPrefixDayCount = 0;
+
     constructor(start: GanttViewDate, end: GanttViewDate, options: GanttViewOptions) {
         this.options = Object.assign({}, defaultViewOptions, options);
 
@@ -107,6 +111,8 @@ export abstract class GanttView {
 
     protected recomputeLayout() {
         this.unitWidth = this.getUnitWidth();
+        this.dayWidthPrefix = null;
+        this.dayWidthPrefixDayCount = 0;
         this.periodTicks = this.getPeriodTicks();
         this.unitTicks = this.getUnitTicks();
         this.width = this.getWidth();
@@ -135,10 +141,34 @@ export abstract class GanttView {
         }
     }
 
+    private ensureDayWidthPrefix() {
+        if (this.dayWidthPrefix) {
+            return;
+        }
+        const dayCount = Math.max(0, differenceInCalendarDays(this.end.value, this.start.value) + 1);
+        const prefix = new Array<number>(dayCount + 1);
+        prefix[0] = 0;
+        for (let i = 0; i < dayCount; i++) {
+            prefix[i + 1] = prefix[i] + this.getDayWidth(this.start.addDays(i));
+        }
+        this.dayWidthPrefix = prefix;
+        this.dayWidthPrefixDayCount = dayCount;
+    }
+
     calculateIntervalWidth(start: GanttDate, end: GanttDate) {
-        let result = 0;
         const days = differenceInDays(end.value, start.value);
-        for (let i = 0; i < Math.abs(days); i++) {
+        if (days === 0) {
+            return 0;
+        }
+        this.ensureDayWidthPrefix();
+        const dayIndex = differenceInCalendarDays(start.value, this.start.value);
+        const dayCount = Math.abs(days);
+        if (dayIndex >= 0 && dayIndex + dayCount <= this.dayWidthPrefixDayCount) {
+            const result = this.dayWidthPrefix[dayIndex + dayCount] - this.dayWidthPrefix[dayIndex];
+            return Number((days >= 0 ? result : -result).toFixed(3));
+        }
+        let result = 0;
+        for (let i = 0; i < dayCount; i++) {
             result += this.getDayWidth(start.addDays(i));
         }
         result = days >= 0 ? result : -result;
