@@ -24,17 +24,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24.15.0'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci --force
+        run: pnpm install --frozen-lockfile
 
       - name: Build library
-        run: npm run build:lib
+        run: pnpm run build:lib
 
       - name: Build documentation
         run: |
@@ -47,7 +50,7 @@ jobs:
           FOUR_OH_FOUR_SCRIPT='<script>(function(l){var path=l.pathname;var isV21=path.indexOf("/v21/")!==-1;var base=isV21?"/ngx-gantt/v21/":"/ngx-gantt/";var trimmed=path.replace(base,"");var target=base+"index.html?p="+encodeURIComponent("/"+trimmed)+(l.search?"&q="+encodeURIComponent(l.search.slice(1)):"")+l.hash;l.replace(target);})(window.location)</script>'
 
           if [ "${{ github.ref }}" == "refs/heads/v21.0.0-next" ]; then
-            npm run build:next-docs:gh-pages
+            pnpm run build:next-docs:gh-pages
             # 注入恢复脚本到 index.html
             sed -i "s|<head>|<head>$REDIRECT_RECOVERY_SCRIPT|" dist/example/index.html
             # 注入转发脚本到 404.html (基于 index.html 副本)
@@ -56,7 +59,7 @@ jobs:
             mkdir -p dist/example-combined/v21
             cp -r dist/example/* dist/example-combined/v21/
           else
-            npm run build:docs:gh-pages
+            pnpm run build:docs:gh-pages
             # 注入恢复脚本到 index.html
             sed -i "s|<head>|<head>$REDIRECT_RECOVERY_SCRIPT|" dist/example/index.html
             # 注入转发脚本到 404.html (基于 index.html 副本)

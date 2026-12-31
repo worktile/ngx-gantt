@@ -24,12 +24,16 @@
 npm install @worktile/gantt
 # 或
 yarn add @worktile/gantt
+# 或
+pnpm add @worktile/gantt
 ```
 
 **可选：** 若使用导出或打印功能（`GanttPrintService`），请单独安装 [`html2canvas`](https://www.npmjs.com/package/html2canvas)。
 
 ```bash
 npm install html2canvas
+# 或
+pnpm add html2canvas
 ```
 
 ## 快速开始
@@ -89,8 +93,8 @@ export class AppGanttExampleComponent {
 ```bash
 git clone git@github.com:worktile/ngx-gantt.git
 cd ngx-gantt
-npm ci
-npm run start
+pnpm install
+pnpm run start
 ```
 
 <h2 id="contributors-">贡献者 ✨</h2>

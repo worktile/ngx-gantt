@@ -13,14 +13,17 @@ jobs:
           node --version
           google-chrome --version
           which google-chrome
+          sudo corepack enable
+          corepack prepare pnpm@11.4.0 --activate
+          pnpm --version
       - restore_cache:
-          key: ngx-gantt-{{ .Branch }}-{{ checksum "package-lock.json" }}
-      - run: npm install --force
+          key: ngx-gantt-{{ .Branch }}-{{ checksum "pnpm-lock.yaml" }}
+      - run: pnpm install --frozen-lockfile
       - save_cache:
-          key: ngx-gantt-{{ .Branch }}-{{ checksum "package-lock.json" }}
+          key: ngx-gantt-{{ .Branch }}-{{ checksum "pnpm-lock.yaml" }}
           paths:
             - 'node_modules'
-      - run: npm run test -- --no-watch --no-progress --browsers=ChromeHeadless
-      - run: npm run lint -- --quiet
-      - run: npm run report-coverage
-      - run: npm run build
+      - run: pnpm run test --no-watch --no-progress --browsers=ChromeHeadless
+      - run: pnpm run lint --quiet
+      - run: pnpm run report-coverage
+      - run: pnpm run build

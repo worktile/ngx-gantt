@@ -8,12 +8,14 @@ This guide will help you get started with ngx-gantt in a few minutes.
 
 ## 📦 Install Dependencies
 
-Install the core package with npm or yarn:
+Install the core package with npm, yarn, or pnpm:
 
 ```bash
 npm install @worktile/gantt --save
 # or
 yarn add @worktile/gantt
+# or
+pnpm add @worktile/gantt
 ```
 
 ngx-gantt requires the following **peerDependencies**. Please make sure they are installed:
@@ -29,6 +31,8 @@ If you have not installed them yet, run:
 
 ```bash
 npm install @angular/cdk date-fns @date-fns/tz --save
+# or
+pnpm add @angular/cdk date-fns @date-fns/tz
 ```
 
 ## 🎨 Import Styles
