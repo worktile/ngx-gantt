@@ -13,7 +13,7 @@ jobs:
           node --version
           google-chrome --version
           which google-chrome
-          corepack enable
+          sudo corepack enable
           corepack prepare pnpm@11.4.0 --activate
           pnpm --version
       - restore_cache:
