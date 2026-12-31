@@ -8,12 +8,14 @@ order: 110
 
 ## 📦 安装依赖
 
-使用 npm 或 yarn 安装核心包：
+使用 npm、yarn 或 pnpm 安装核心包：
 
 ```bash
 npm install @worktile/gantt --save
 # 或
 yarn add @worktile/gantt
+# 或
+pnpm add @worktile/gantt
 ```
 
 ngx-gantt 需要以下 **peerDependencies**，请确保已安装：
@@ -29,6 +31,8 @@ ngx-gantt 需要以下 **peerDependencies**，请确保已安装：
 
 ```bash
 npm install @angular/cdk date-fns @date-fns/tz --save
+# 或
+pnpm add @angular/cdk date-fns @date-fns/tz
 ```
 
 ## 🎨 样式引入

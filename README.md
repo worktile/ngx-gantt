@@ -24,12 +24,16 @@ A modern Gantt chart component for Angular, published as [`@worktile/gantt`](htt
 npm install @worktile/gantt
 # or
 yarn add @worktile/gantt
+# or
+pnpm add @worktile/gantt
 ```
 
 **Optional:** install [`html2canvas`](https://www.npmjs.com/package/html2canvas) if you use export or print (`GanttPrintService`).
 
 ```bash
 npm install html2canvas
+# or
+pnpm add html2canvas
 ```
 
 ## Quick start
@@ -89,8 +93,8 @@ export class AppGanttExampleComponent {
 ```bash
 git clone git@github.com:worktile/ngx-gantt.git
 cd ngx-gantt
-npm ci
-npm run start
+pnpm install
+pnpm run start
 ```
 
 ## Contributors ✨
