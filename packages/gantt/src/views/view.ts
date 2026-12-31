@@ -41,6 +41,32 @@ const defaultViewOptions: GanttViewOptions = {
     dragTooltipFormat: 'MM-dd'
 };
 
+/**
+ * Returns whether a date-fns format contains week / week-numbering-year tokens.
+ * Literal text wrapped in single quotes (e.g. `'week' w`) is ignored.
+ */
+export function hasWeekFormatToken(format?: string): boolean {
+    if (!format) {
+        return false;
+    }
+    let inQuote = false;
+    for (let i = 0; i < format.length; i++) {
+        const token = format[i];
+        if (token === "'") {
+            if (inQuote && format[i + 1] === "'") {
+                i++;
+                continue;
+            }
+            inQuote = !inQuote;
+            continue;
+        }
+        if (!inQuote && ['w', 'W', 'I', 'Y', 'R'].includes(token)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 export abstract class GanttView {
     viewType: GanttViewType | string;
 

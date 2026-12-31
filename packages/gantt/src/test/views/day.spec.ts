@@ -1,6 +1,7 @@
 import { GanttDate } from '../../utils/date';
 import { GanttViewDay } from '../../views/day';
 import { date, today } from './mock';
+import { hasWeekFormatToken } from '../../views/view';
 
 describe('GanttViewDay', () => {
     let ganttViewDay: GanttViewDay;
@@ -41,5 +42,51 @@ describe('GanttViewDay', () => {
     it(`should has correct unit ticks`, () => {
         const dayTicks = ganttViewDay.getUnitTicks();
         expect(dayTicks.length).toBe(371);
+    });
+
+    it(`should keep the current week number in period label for boundary weeks`, () => {
+        const view = new GanttViewDay(
+            { date: new GanttDate('2022-01-01 00:00:00'), isCustom: true },
+            { date: new GanttDate('2022-02-28 23:59:59'), isCustom: true },
+            {
+                unitWidth: 20,
+                tickFormats: {
+                    period: `'semaine' I`,
+                    unit: 'd'
+                }
+            }
+        );
+
+        const weekStart = new GanttDate('2022-01-31 12:00:00').startOfWeek();
+        const boundaryTick = view.getPeriodTicks().find((tick) => tick.date.getTime() === weekStart.getTime());
+        expect(boundaryTick).toBeDefined();
+        expect(boundaryTick.label.text).toBe(`semaine ${weekStart.format('I')}`);
+    });
+
+    it(`should still use the next month in period label when format has no week token`, () => {
+        const view = new GanttViewDay(
+            { date: new GanttDate('2022-01-01 00:00:00'), isCustom: true },
+            { date: new GanttDate('2022-02-28 23:59:59'), isCustom: true },
+            {
+                unitWidth: 20,
+                tickFormats: {
+                    period: `'week' MMMM yyyy`,
+                    unit: 'd'
+                }
+            }
+        );
+
+        const weekStart = new GanttDate('2022-01-31 12:00:00').startOfWeek();
+        const boundaryTick = view.getPeriodTicks().find((tick) => tick.date.getTime() === weekStart.getTime());
+        expect(boundaryTick).toBeDefined();
+        expect(boundaryTick.label.text).toBe('week February 2022');
+    });
+
+    it('should detect week format tokens outside quoted literals', () => {
+        expect(hasWeekFormatToken(`'week' MMMM yyyy`)).toBeFalse();
+        expect(hasWeekFormatToken(`'semaine' w`)).toBeTrue();
+        expect(hasWeekFormatToken('yyyy-MM-dd')).toBeFalse();
+        expect(hasWeekFormatToken(`yyyy 'W'`)).toBeFalse();
+        expect(hasWeekFormatToken('RRRR-I')).toBeTrue();
     });
 });

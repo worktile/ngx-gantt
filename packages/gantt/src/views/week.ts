@@ -1,7 +1,7 @@
 import { GanttViewType } from '../class';
 import { GanttViewTick } from '../class/view-tick';
 import { eachWeekOfInterval, GanttDate } from '../utils/date';
-import { GanttView, GanttViewDate, GanttViewOptions, PERIOD_TICK_TOP, UNIT_TICK_TOP } from './view';
+import { GanttView, GanttViewDate, GanttViewOptions, PERIOD_TICK_TOP, UNIT_TICK_TOP, hasWeekFormatToken } from './view';
 import { zhHantLocale } from '../i18n';
 
 const defaultViewOptions: GanttViewOptions = {
@@ -48,6 +48,8 @@ export class GanttViewWeek extends GanttView {
         for (let i = 0; i < weeks.length; i++) {
             const weekStart = new GanttDate(weeks[i]);
             const increaseWeek = weekStart.getDaysInMonth() - weekStart.getDate() >= 3 ? 0 : 1;
+            const periodFormat = this.options.tickFormats?.period;
+            const periodLabelDate = hasWeekFormatToken(periodFormat) ? weekStart : weekStart.addWeeks(increaseWeek);
             const rectX = i * periodWidth;
             const tick = new GanttViewTick({
                 date: weekStart,
@@ -56,7 +58,7 @@ export class GanttViewWeek extends GanttView {
                     width: periodWidth
                 },
                 label: {
-                    text: weekStart.addWeeks(increaseWeek).format(this.options.tickFormats?.period),
+                    text: periodLabelDate.format(periodFormat),
                     y: PERIOD_TICK_TOP,
                     x: rectX + periodWidth / 2
                 }
