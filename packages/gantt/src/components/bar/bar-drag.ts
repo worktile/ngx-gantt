@@ -1,7 +1,7 @@
 import { DragDrop, DragRef } from '@angular/cdk/drag-drop';
 import { effect, ElementRef, inject, Injectable, NgZone, OnDestroy, signal, WritableSignal } from '@angular/core';
-import { animationFrameScheduler, fromEvent, interval, merge, Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { animationFrameScheduler, fromEvent, interval, merge, Subject, Subscription } from 'rxjs';
+import { filter, finalize, takeUntil } from 'rxjs/operators';
 import { GanttViewType } from '../../class';
 import { GanttItemInternal } from '../../class/item';
 import { GanttLinkType } from '../../class/link';
@@ -79,6 +79,14 @@ export class GanttBarDrag implements OnDestroy {
     /** Used to signal to the current auto-scroll sequence when to stop. */
     private stopScrollTimers$ = new Subject<void>();
 
+    /** Whether an animation frame scroll interval is currently active. */
+    private scrollIntervalActive = false;
+
+    /** Drag ref of the active drag gesture and its global cancellation subscription. */
+    private activeDragRef: DragRef | null = null;
+
+    private dragCancelSubscription: Subscription | null = null;
+
     /** container element scrollLeft */
     private containerScrollLeft: number;
 
@@ -119,6 +127,69 @@ export class GanttBarDrag implements OnDestroy {
 
     private createDragScrollEvent(dragRef: DragRef) {
         return fromEvent(this.dom.mainContainer, 'scroll', passiveListenerOptions).pipe(takeUntil(dragRef.ended));
+    }
+
+    private startDragSession(dragRef: DragRef) {
+        this.endDragSession();
+        this.activeDragRef = dragRef;
+        this.dragCancelSubscription = new Subscription();
+        this._ngZone.runOutsideAngular(() => {
+            const cancelEvents$ = merge(
+                fromEvent<Event>(document, 'touchcancel', passiveListenerOptions),
+                fromEvent<Event>(document, 'pointercancel', passiveListenerOptions),
+                fromEvent<Event>(document, 'lostpointercapture', passiveListenerOptions),
+                fromEvent<Event>(window, 'blur'),
+                fromEvent<Event>(document, 'visibilitychange').pipe(filter(() => document.visibilityState === 'hidden'))
+            );
+            this.dragCancelSubscription.add(
+                cancelEvents$.subscribe((event) => {
+                    if (this.shouldCancelActiveDrag(event)) {
+                        this.cancelActiveDrag(event);
+                    }
+                })
+            );
+        });
+    }
+
+    private endDragSession() {
+        this.dragCancelSubscription?.unsubscribe();
+        this.dragCancelSubscription = null;
+        this.activeDragRef = null;
+    }
+
+    private shouldCancelActiveDrag(event: Event): boolean {
+        if (event.type === 'blur' || event.type === 'visibilitychange') {
+            return true;
+        }
+        const rootElement = this.activeDragRef?.getRootElement();
+        const target = event.target as Node | null;
+        if (!rootElement || !target) {
+            return true;
+        }
+        return target === rootElement || rootElement.contains(target);
+    }
+
+    private getCancelEvent(event: Event): Event {
+        if (event instanceof MouseEvent || event.type.startsWith('touch') || event.type.startsWith('pointer')) {
+            return event;
+        }
+        return new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+    }
+
+    private cancelActiveDrag(event: Event) {
+        const dragRef = this.activeDragRef;
+        if (!dragRef) {
+            return;
+        }
+        if (dragRef.isDragging()) {
+            dragRef['_endDragSequence'](this.getCancelEvent(event));
+        } else {
+            this.stopScrolling();
+            this.dragScrolling = false;
+            this.clearDraggingStyles();
+            this.closeDragBackdrop();
+        }
+        this.endDragSession();
     }
 
     private createMouseEvents() {
@@ -167,6 +238,7 @@ export class GanttBarDrag implements OnDestroy {
         dragRef.lockAxis = 'x';
         dragRef.withBoundaryElement(this.dom.mainItems as HTMLElement);
         dragRef.started.subscribe(() => {
+            this.startDragSession(dragRef);
             this.setDraggingStyles();
             dragRef.data = {
                 start: this.item().start,
@@ -193,6 +265,7 @@ export class GanttBarDrag implements OnDestroy {
         });
 
         dragRef.ended.subscribe((event) => {
+            this.endDragSession();
             this.clearDraggingStyles();
             this.closeDragBackdrop();
             event.source.reset();
@@ -222,6 +295,7 @@ export class GanttBarDrag implements OnDestroy {
             dragRef.lockAxis = 'x';
             dragRef.withBoundaryElement(this.dom.mainItems as HTMLElement);
             dragRef.started.subscribe(() => {
+                this.startDragSession(dragRef);
                 this.setDraggingStyles();
                 this.containerScrollLeft = this.dom.mainContainer.scrollLeft;
                 this.createDragScrollEvent(dragRef).subscribe(() => {
@@ -260,6 +334,7 @@ export class GanttBarDrag implements OnDestroy {
             });
 
             dragRef.ended.subscribe((event) => {
+                this.endDragSession();
                 this.clearDraggingStyles();
                 this.closeDragBackdrop();
                 event.source.reset();
@@ -303,19 +378,27 @@ export class GanttBarDrag implements OnDestroy {
                     pos: isBegin ? InBarPosition.start : InBarPosition.finish
                 });
 
-                // Fallback: 如果 beforeStarted 触发但 ended 未触发（只点击未移动），通过 mouseup 清理
-                const subscription = fromEvent(document, 'mouseup', passiveListenerOptions)
-                    .pipe(takeUntil(this.destroy$), takeUntil(dragRef.started), takeUntil(dragRef.ended))
-                    .subscribe(() => {
-                        if (needsCleanup) {
-                            needsCleanup = false;
-                            this.cleanupLinkDrag(handle, null, isBegin);
-                        }
-                        subscription.unsubscribe();
-                    });
+                // Fallback: 如果 beforeStarted 触发但 ended 未触发（只点击未移动、触摸取消等），通过释放或取消事件清理
+                const cancelEvents$ = merge(
+                    fromEvent(document, 'mouseup', passiveListenerOptions),
+                    fromEvent(document, 'touchend', passiveListenerOptions),
+                    fromEvent(document, 'touchcancel', passiveListenerOptions),
+                    fromEvent(document, 'pointercancel', passiveListenerOptions),
+                    fromEvent(document, 'lostpointercapture', passiveListenerOptions),
+                    fromEvent(window, 'blur'),
+                    fromEvent(document, 'visibilitychange').pipe(filter(() => document.visibilityState === 'hidden'))
+                ).pipe(takeUntil(this.destroy$), takeUntil(dragRef.started), takeUntil(dragRef.ended));
+                const subscription = cancelEvents$.subscribe(() => {
+                    if (needsCleanup) {
+                        needsCleanup = false;
+                        this.cleanupLinkDrag(handle, null, isBegin);
+                    }
+                    subscription.unsubscribe();
+                });
             });
 
             dragRef.started.subscribe(() => {
+                this.startDragSession(dragRef);
                 needsCleanup = false;
             });
 
@@ -328,6 +411,7 @@ export class GanttBarDrag implements OnDestroy {
             });
 
             dragRef.ended.subscribe((event) => {
+                this.endDragSession();
                 needsCleanup = false;
                 this.cleanupLinkDrag(handle, event, isBegin);
             });
@@ -363,10 +447,14 @@ export class GanttBarDrag implements OnDestroy {
     }
 
     private closeDragBackdrop() {
-        const dragBackdropElement = this.dom.root.querySelector('.gantt-drag-backdrop') as HTMLElement;
-        const dragMaskElement = this.dom.root.querySelector('.gantt-drag-mask') as HTMLElement;
-        dragMaskElement.style.display = 'none';
-        dragBackdropElement.style.display = 'none';
+        const dragBackdropElement = this.dom.root?.querySelector('.gantt-drag-backdrop') as HTMLElement;
+        const dragMaskElement = this.dom.root?.querySelector('.gantt-drag-mask') as HTMLElement;
+        if (dragMaskElement) {
+            dragMaskElement.style.display = 'none';
+        }
+        if (dragBackdropElement) {
+            dragBackdropElement.style.display = 'none';
+        }
     }
 
     private setDraggingStyles() {
@@ -527,9 +615,17 @@ export class GanttBarDrag implements OnDestroy {
     }
 
     private startScrollInterval = () => {
-        this.stopScrolling();
+        if (this.scrollIntervalActive) {
+            return;
+        }
+        this.scrollIntervalActive = true;
         interval(0, animationFrameScheduler)
-            .pipe(takeUntil(this.stopScrollTimers$))
+            .pipe(
+                takeUntil(this.stopScrollTimers$),
+                finalize(() => {
+                    this.scrollIntervalActive = false;
+                })
+            )
             .subscribe(() => {
                 const node = this.dom.mainContainer;
                 const scrollStep = this.autoScrollStep;
@@ -610,6 +706,7 @@ export class GanttBarDrag implements OnDestroy {
     }
 
     private stopScrolling() {
+        this.scrollIntervalActive = false;
         this.stopScrollTimers$.next();
     }
 
@@ -675,13 +772,19 @@ export class GanttBarDrag implements OnDestroy {
     }
 
     ngOnDestroy() {
+        this.cancelActiveDrag(new MouseEvent('mouseup'));
+        this.endDragSession();
+        this.stopScrolling();
+        this.dragScrolling = false;
+        this.dragScrollDistance = 0;
+        this.barDragMoveDistance = 0;
+        this.clearDraggingStyles();
         this.closeDragBackdrop();
         this.barDragRef?.dispose();
         this.linkDragRefs?.forEach((dragRef) => dragRef.dispose());
         this.barHandleDragRefs?.forEach((dragRef) => dragRef.dispose());
         this.destroy$.next();
         this.destroy$.complete();
-        this.stopScrolling();
         this.stopScrollTimers$.complete();
     }
 }

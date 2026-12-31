@@ -260,6 +260,97 @@ describe('bar-drag', () => {
         linkDragEvent(fixture, lastHandleElement);
     });
 
+    it('should not resubscribe the auto-scroll interval while one is already active', () => {
+        fixture.detectChanges();
+        const bar = fixture.debugElement.queryAll(By.directive(NgxGanttBarComponent))[0];
+        const drag = bar.componentInstance.drag;
+        const stopSpy = spyOn(drag['stopScrollTimers$'], 'next').and.callThrough();
+
+        drag['startScrollInterval']();
+        expect(drag['scrollIntervalActive']).toBeTrue();
+
+        drag['startScrollInterval']();
+        expect(stopSpy).not.toHaveBeenCalled();
+        expect(drag['scrollIntervalActive']).toBeTrue();
+
+        drag['stopScrolling']();
+        expect(stopSpy).toHaveBeenCalledTimes(1);
+        expect(drag['scrollIntervalActive']).toBeFalse();
+    });
+
+    it('should stop scrolling and end the active drag on pointercancel', () => {
+        fixture.detectChanges();
+        const bar = fixture.debugElement.queryAll(By.directive(NgxGanttBarComponent))[0];
+        const drag = bar.componentInstance.drag;
+        const ganttComponent = ganttDebugElement.componentInstance as NgxGanttComponent;
+        const dragEndedSpy = spyOn(fixture.componentInstance, 'dragEnded');
+
+        dispatchMouseEvent(bar.nativeElement, 'mousedown');
+        dispatchMouseEvent(document, 'mousemove', 50);
+        fixture.detectChanges();
+        expect(drag.barDragRef.isDragging()).toBeTrue();
+        expect(ganttComponent.isDragging()).toBeTrue();
+
+        drag['dragScrolling'] = true;
+        drag['startScrollInterval']();
+        expect(drag['scrollIntervalActive']).toBeTrue();
+
+        bar.nativeElement.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true, clientX: 50, clientY: 50 }));
+        fixture.detectChanges();
+
+        expect(drag.barDragRef.isDragging()).toBeFalse();
+        expect(drag['scrollIntervalActive']).toBeFalse();
+        expect(drag['dragScrolling']).toBeFalse();
+        expect(ganttComponent.isDragging()).toBeFalse();
+        expect(dragEndedSpy).toHaveBeenCalledTimes(1);
+        expect(bar.nativeElement.classList).not.toContain('gantt-bar-draggable-drag');
+    });
+
+    it('should stop scrolling and end the active drag on touchcancel', () => {
+        fixture.detectChanges();
+        const bar = fixture.debugElement.queryAll(By.directive(NgxGanttBarComponent))[0];
+        const drag = bar.componentInstance.drag;
+        const ganttComponent = ganttDebugElement.componentInstance as NgxGanttComponent;
+        const dragEndedSpy = spyOn(fixture.componentInstance, 'dragEnded');
+
+        dispatchMouseEvent(bar.nativeElement, 'mousedown');
+        dispatchMouseEvent(document, 'mousemove', 50);
+        fixture.detectChanges();
+        expect(drag.barDragRef.isDragging()).toBeTrue();
+
+        drag['dragScrolling'] = true;
+        drag['startScrollInterval']();
+        const touchCancelEvent = new Event('touchcancel', { bubbles: true });
+        Object.defineProperty(touchCancelEvent, 'touches', { value: [] });
+        Object.defineProperty(touchCancelEvent, 'changedTouches', { value: [{ pageX: 50, pageY: 50 }] });
+        bar.nativeElement.dispatchEvent(touchCancelEvent);
+        fixture.detectChanges();
+
+        expect(drag.barDragRef.isDragging()).toBeFalse();
+        expect(drag['scrollIntervalActive']).toBeFalse();
+        expect(drag['dragScrolling']).toBeFalse();
+        expect(ganttComponent.isDragging()).toBeFalse();
+        expect(dragEndedSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should end the active drag when the window loses focus', () => {
+        fixture.detectChanges();
+        const bar = fixture.debugElement.queryAll(By.directive(NgxGanttBarComponent))[0];
+        const drag = bar.componentInstance.drag;
+        const dragEndedSpy = spyOn(fixture.componentInstance, 'dragEnded');
+
+        dispatchMouseEvent(bar.nativeElement, 'mousedown');
+        dispatchMouseEvent(document, 'mousemove', 50);
+        fixture.detectChanges();
+        expect(drag.barDragRef.isDragging()).toBeTrue();
+
+        window.dispatchEvent(new Event('blur'));
+        fixture.detectChanges();
+
+        expect(drag.barDragRef.isDragging()).toBeFalse();
+        expect(dragEndedSpy).toHaveBeenCalledTimes(1);
+    });
+
     it('should not run change detection when the `mousedown` is dispatched on the handle', () => {
         const appRef = TestBed.inject(ApplicationRef);
         spyOn(appRef, 'tick');

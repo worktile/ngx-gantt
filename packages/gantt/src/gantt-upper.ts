@@ -153,6 +153,8 @@ export abstract class GanttUpper implements OnInit, OnDestroy {
 
     public linkable: Signal<boolean> = signal(false);
 
+    public readonly isDragging = signal(false);
+
     public linkDragEnded?: OutputEmitterRef<GanttLinkDragEvent>;
 
     public view: GanttView;
@@ -369,6 +371,7 @@ export abstract class GanttUpper implements OnInit, OnDestroy {
         this.ngZone.runOutsideAngular(() => {
             this.element.style.opacity = '1';
             this.dragContainer.dragStarted.pipe(takeUntil(this.unsubscribe$)).subscribe((event) => {
+                this.isDragging.set(true);
                 this.disableLoadOnScroll.set(true);
                 this.dragStarted.emit(event);
             });
@@ -378,6 +381,7 @@ export abstract class GanttUpper implements OnInit, OnDestroy {
             });
 
             this.dragContainer.dragEnded.pipe(takeUntil(this.unsubscribe$)).subscribe((event) => {
+                this.isDragging.set(false);
                 this.disableLoadOnScroll.set(this.disabledLoadOnScroll());
                 this.dragEnded.emit(event);
             });
